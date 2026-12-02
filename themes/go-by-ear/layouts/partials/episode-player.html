@@ -1,0 +1,30 @@
+{{ $default := index .tracks 0 }}
+<div class="episode-player" data-player>
+  <audio controls preload="none" src="{{ $default.url }}" aria-labelledby="{{ .titleID }}">
+    <a href="{{ $default.url }}">Open MP3</a>
+  </audio>
+  <div class="player-actions">
+    {{ if gt (len .tracks) 1 }}
+      <label class="voice-picker" hidden>
+        <span>Voice</span>
+        <select data-voice>
+          {{ range $index, $track := .tracks }}
+            <option value="{{ $track.url }}" data-download-name="{{ $track.download }}"{{ if eq $index 0 }} selected{{ end }}>{{ $track.label }}</option>
+          {{ end }}
+        </select>
+      </label>
+    {{ else }}
+      <p class="voice-name">{{ $default.label }}</p>
+    {{ end }}
+    <a class="button button-download" data-download href="{{ $default.url }}" download="{{ $default.download }}">Download MP3</a>
+  </div>
+  {{ if gt (len .tracks) 1 }}
+    <noscript>
+      <ul class="voice-links">
+        {{ range after 1 .tracks }}
+          <li><a href="{{ .url }}">{{ .label }}</a></li>
+        {{ end }}
+      </ul>
+    </noscript>
+  {{ end }}
+</div>

@@ -1,0 +1,39 @@
+[[items]]
+id = 1
+title = "Go's Design Philosophy"
+
+[[items]]
+id = 2
+title = 'Values and Data'
+
+[[items]]
+id = 3
+title = 'Behavior Without Classes'
+
+[[items]]
+id = 4
+title = 'Reliable Everyday Go'
+
+[[items]]
+id = 5
+title = 'First Steps into Concurrency and Real Programs'
+
+[[items]]
+id = 6
+title = 'Type and Memory Model'
+
+[[items]]
+id = 7
+title = 'Standard Library as Design Education'
+
+[[items]]
+id = 8
+title = 'Concurrency in Depth'
+
+[[items]]
+id = 9
+title = 'Engineering Practices and Tooling'
+
+[[items]]
+id = 10
+title = 'From Python Expert to Go Engineer'

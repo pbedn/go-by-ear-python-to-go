@@ -1,0 +1,32 @@
+{{ define "main" }}
+  {{ $episodes := (site.GetPage "episodes").RegularPages.ByWeight }}
+  {{ $first := index $episodes 0 }}
+  <section class="shell hero" aria-labelledby="course-title">
+    <div class="hero-copy">
+      <p class="hero-subtitle">Python to Go</p>
+      <h1 id="course-title">Go by Ear<span>.</span></h1>
+      <p class="hero-description">Learn to think in Go. Listen to the course, then work through the technical notes and code examples at your own pace.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="{{ $first.RelPermalink }}">Start with Episode {{ printf "%02d" $first.Weight }}</a>
+        <a class="text-link" href="#episodes">Browse all episodes</a>
+      </div>
+      <p class="course-meta">{{ len $episodes }} episodes <span>·</span> {{ len site.Data.modules.items }} modules <span>·</span> MP3 downloads</p>
+    </div>
+    <aside class="feature" aria-labelledby="featured-title">
+      <div class="feature-top">
+        <span class="eyebrow">First listen</span>
+        <span class="feature-number">EP {{ printf "%02d" $first.Weight }}</span>
+      </div>
+      <div class="waveform" aria-hidden="true">
+        {{ range slice 14 22 17 42 27 64 34 48 78 28 17 42 58 86 44 31 70 48 94 68 45 21 55 38 76 51 24 61 39 17 32 21 12 }}
+          <span style="--level: {{ . }}%"></span>
+        {{ end }}
+      </div>
+      <h2 id="featured-title"><a href="{{ $first.RelPermalink }}">{{ $first.Title }}</a></h2>
+      {{ with partial "episode-tracks.html" $first }}
+        {{ partial "episode-player.html" (dict "tracks" . "titleID" "featured-title") }}
+      {{ end }}
+    </aside>
+  </section>
+  {{ partial "episode-directory.html" $episodes }}
+{{ end }}

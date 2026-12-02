@@ -1,0 +1,15 @@
+{{- $level := .Level -}}
+{{- $anchor := .Anchor -}}
+{{- if eq .Page.Section "episodes" -}}
+  {{- $level = math.Min 6 (add $level 1) -}}
+  {{- with .Page.File -}}
+    {{- if eq .LogicalName "lesson.md" -}}
+      {{- $level = math.Max 3 $level -}}
+      {{- $anchor = printf "companion-%s" $anchor -}}
+    {{- else if eq .LogicalName "narration.md" -}}
+      {{- $level = math.Max 3 $level -}}
+      {{- $anchor = printf "transcript-%s" $anchor -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+<h{{ int $level }} id="{{ $anchor }}">{{ .Text }}</h{{ int $level }}>

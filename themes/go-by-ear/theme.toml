@@ -1,0 +1,3 @@
+name = 'Go by Ear'
+description = 'A reading and listening theme for the Go by Ear course'
+min_version = '0.147.9'

@@ -1,0 +1,35 @@
+{{- $episode := . -}}
+{{- $languages := dict
+  "a" "American"
+  "b" "British"
+  "e" "Spanish"
+  "f" "French"
+  "h" "Hindi"
+  "i" "Italian"
+  "j" "Japanese"
+  "p" "Brazilian Portuguese"
+  "z" "Mandarin Chinese"
+-}}
+{{- $genders := dict "f" "female" "m" "male" -}}
+{{- $tracks := slice -}}
+{{- range .Resources -}}
+  {{- $filename := path.Base .Name -}}
+  {{- if strings.HasSuffix (lower $filename) ".mp3" -}}
+    {{- $label := $filename -}}
+    {{- $priority := 1 -}}
+    {{- with findRESubmatch `(?:^|[._-])(([abefhijpz])([fm])_([a-z0-9]+))(?:[._-]|$)` (lower $filename) 1 -}}
+      {{- $voice := index . 0 -}}
+      {{- $label = printf "%s · %s %s" (title (index $voice 4)) (index $languages (index $voice 2)) (index $genders (index $voice 3)) -}}
+      {{- if eq (index $voice 1) "af_heart" -}}
+        {{- $priority = 0 -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $tracks = $tracks | append (dict
+      "url" .RelPermalink
+      "label" $label
+      "download" (printf "%s-%s" $episode.Slug $filename)
+      "order" (printf "%d-%s" $priority (lower .Name))
+    ) -}}
+  {{- end -}}
+{{- end -}}
+{{- return (sort $tracks "order") -}}

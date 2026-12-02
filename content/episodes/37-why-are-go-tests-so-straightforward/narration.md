@@ -1,0 +1,59 @@
+You have just fixed a bug in a command-line utility. It accepts a customer name, removes unnecessary whitespace, and rejects names that contain nothing but whitespace. You add a regression test, run the suite, and everything passes. Then another bug arrives. Tabs aren't handled properly. Then someone sends a name containing letters from another alphabet. Soon you have a dozen examples of what one small function should do. How would you organize those tests if you were writing Go?
+
+The interesting part is not that Go can test software. Every mainstream language can. It is that Go makes a handful of ordinary programming techniques into a complete, standard testing workflow. You can learn that workflow once and recognize it in thousands of unrelated packages, including the standard library itself.
+
+Coming from Python, you may be accustomed to pytest. Write a function whose name starts with test, use an assertion, and let the runner explain the difference between the expected and actual values. Parametrize the function when several inputs should exercise the same behavior. Fixtures can provide dependencies and arrange cleanup. Alternatively, Python's standard unittest module offers test cases, assertion methods, setup and teardown, and subtests. These are powerful tools. There is nothing inherently un-Pythonic about a simple test with no framework beyond the standard library.
+
+Go makes a somewhat different choice about what comes in the box. Its standard testing package and its command-line tools work together. You do not need to choose a runner before you begin. In an ordinary package, you create a source file whose name ends with underscore test dot go. Inside, you write a function whose name begins with capital T, Test, followed by an appropriate name. The function receives a pointer to a testing object, conventionally called T in speech, and returns nothing.
+
+That object is your connection to the test runner. It gives you ways to report failures, log information, register cleanup, and organize smaller tests. The command go test builds a test executable and runs it. You do not write a main function to call your tests. You do not register them individually. The tooling finds them through naming and signature conventions.
+
+Test files are excluded from normal package builds. Tests in the same package can access private details; external test packages exercise the public API instead. Choose based on the behavior you want to protect.
+
+Now consider how a test actually fails. Go does not have a built-in assert statement. Instead, you normally use an ordinary conditional. Call the function, compare its result against the expected result, and report a failure if they differ. Two useful methods on the testing object are Error F and Fatal F. The F indicates formatted text, just as it does in familiar formatting functions elsewhere in Go.
+
+Error F records a failure but allows the current test to continue. Fatal F records a failure and stops execution of the current test goroutine. Deferred calls still run. It is particularly useful when a prerequisite fails. If your function is supposed to open a file, and it cannot open that file, continuing to read from it is not going to teach you much. Report that first failure and stop the test.
+
+Compared with pytest, this takes more code, but lets you choose useful diagnostics: the input, actual result, and expected result. Third-party assertion libraries are also available.
+
+Back to our customer names. The function should trim surrounding whitespace, preserve meaningful internal spaces, and reject an empty result. We want to check a normal name, a padded name, a name with an internal space, and an input made entirely of spaces. We could write four independent tests. But every test would call the same function and compare the same kinds of results. Instead, Go programmers frequently use what is called a table-driven test.
+
+The table is usually a slice of structs. Each struct represents one scenario. It contains a name for the scenario, an input string, an expected output string, and perhaps a boolean indicating whether an error is expected. The test loops through these records and performs the checks. The interesting variation lives in the data. The repetitive procedure lives in the loop.
+
+If you know pytest parametrization, the idea should feel familiar. The difference is mostly in the mechanism. In Go, the slice, the struct and the loop are ordinary language features. The testing package doesn't need to understand the table's structure. You can choose fields that fit the problem and use the compiler to catch incompatible types. There is no special table-testing language to learn.
+
+A new regression may need only one new row. Derive expected results from the intended contract, not from whatever the current implementation happens to return.
+
+And not every test belongs in one table. If a case requires a completely different setup or a fundamentally different sequence of actions, give it its own test. A table full of flags controlling elaborate branches can become harder to understand than separate functions. The purpose is to remove repetitive mechanics, not to make the test suite as short as possible.
+
+Here is our first optional mental exercise. Suppose a table contains four cases. The second case reports a failure using Fatal F directly inside the loop of the top-level test. Will the third and fourth cases still run?
+
+Think about the boundary of the test rather than the boundary of the loop. The answer is no. Those cases are just iterations of one function. A fatal failure stops that test, so the remaining iterations are skipped. The runner can still execute other independent tests. But it has no knowledge that the rows in your loop were supposed to represent independent scenarios.
+
+This is where subtests help. Instead of running the checks directly in the loop, call the testing object's Run method for every row. Give it a meaningful case name and a function containing the checks. That function receives its own testing object. A fatal failure reported on that child object stops the child, while an ordinary sequential parent test can continue its loop and run the later children. The parent still fails overall. You have not hidden the failure; you have improved the isolation and reporting of individual cases.
+
+Subtests also let you select a particular case from the command line. If your whitespace case fails, you can rerun just that named subtest rather than every row. This is especially helpful when the table grows or some cases need expensive setup. By default, you need not make these tests parallel. Parallel execution is an explicit choice, and shared mutable state still needs the care we discussed in the previous episode on data races. Separate test names do not magically create separate copies of your dependencies.
+
+There is another kind of test in Go that makes documentation more valuable. Have you ever found a Python library's documentation, copied its example, and discovered that the API had changed? Python has doctest, which can check interactive-looking examples against expected results. Go offers a related idea, using example functions in test files.
+
+An example function can demonstrate a public API by calling it and printing the result. It takes no parameters. A specially formatted output comment specifies what the example should print. When the test suite runs, eligible examples with expected output are executed, and the runner checks their standard output. Examples without that expectation are compiled but not executed by the test runner. Documentation tools can associate appropriately named examples with the package or its exported declarations.
+
+This is particularly nice for libraries. A short example can answer the question of how to use your API, and the compiler can catch many changes that would otherwise leave a stale snippet behind. The output check adds another safeguard. It is not proof that every sentence of your documentation is correct, and an example is not a substitute for edge-case tests. Its job is to show a useful way to call the API. Let your table-driven tests cover the less attractive cases, such as malformed input.
+
+The testing package also provides benchmarks. A correctness test asks whether the result satisfies a contract. A benchmark asks how much work a particular operation costs under particular conditions. In Go, benchmark functions use a different name prefix and receive a benchmark object, conventionally called B. You describe the operation to repeat, and the framework controls the measurement. Modern Go provides a loop method on that object to manage the timed repetitions. Older code commonly uses an iteration count supplied by the runner. You will encounter both styles when reading existing packages.
+
+Benchmarks are selected explicitly rather than automatically running with every ordinary test invocation. The runner can report an average time per operation, and you can request allocation statistics as well. This makes it straightforward to add a small experiment when someone proposes an optimization.
+
+But straightforward measurement is not the same as reliable interpretation. If your normalization benchmark processes one short name that is already clean, it tells you little about processing a large collection of messy names. If you include file reading in one implementation's measurement but exclude it from another, your comparison answers a different question from the one you intended. Choose representative inputs, measure equivalent work, and repeat measurements before drawing conclusions. A microbenchmark is evidence about its workload, not a universal ranking of algorithms.
+
+Consider a final practical question. You are reviewing a change to the customer-name package. It fixes a whitespace bug, changes the public function's documentation, and claims to reduce allocations. Which of the testing tools would you use to verify the change? Thinking about it is optional.
+
+I would add a named regression case to the table so the bug cannot quietly return. I would maintain an example that demonstrates the supported public usage and checks its output. And I would benchmark representative inputs before and after the change, paying attention to allocations as well as time. Those three pieces of evidence answer different questions. None replaces the others.
+
+For file tests, use temporary directories and register cleanup. For HTTP tests, the standard library offers local test servers. Keep cases independent, and make any real infrastructure requirements explicit.
+
+One cost of Go's approach is that you may write more setup and comparison code yourself than you would with a mature Python testing framework. Some sophisticated fixture systems and rich assertions are genuinely useful. The advantage of starting with Go's standard tools is a shared vocabulary, minimal extra dependencies, and a test suite that looks like the rest of your program. Add abstractions when they solve a concrete problem, not merely because the test code is a few lines long.
+
+So remember three things. First, Go tests are ordinary functions connected to a standard runner through a simple convention. Second, table-driven tests organize variations as data, and named subtests give those variations individual failure boundaries. Third, correctness tests, executable examples, and benchmarks serve different purposes, even though they share the same tooling.
+
+In the next episode, we will tackle a problem that appears as soon as your tests need something more complicated than a string. How do you test a service that depends on a database, a network connection, or another component? Go's approach to dependency injection will show us how the design of production code can make tests simpler, without requiring a container to assemble everything.

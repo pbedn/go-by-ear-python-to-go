@@ -1,0 +1,11 @@
+baseURL = 'http://localhost:1313/'
+languageCode = 'en'
+title = 'Go by Ear'
+theme = 'go-by-ear'
+disableKinds = ['taxonomy', 'term', 'RSS']
+
+[params]
+  description = 'An audio course in Go for Python developers, with technical notes and Go examples.'
+
+[markup.highlight]
+  noClasses = false

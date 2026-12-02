@@ -1,0 +1,45 @@
+<section class="directory" id="episodes" aria-labelledby="directory-title" data-directory>
+  <div class="shell directory-inner">
+    <div class="directory-head">
+      <h2 id="directory-title">Episodes</h2>
+      <div class="episode-filter" data-filter hidden>
+        <label for="episode-search">Find an episode</label>
+        <input id="episode-search" type="search" placeholder="Try slice, interfaces, or 18" autocomplete="off">
+        <span class="visually-hidden" data-results aria-live="polite"></span>
+      </div>
+    </div>
+    <div class="directory-layout">
+      <nav class="module-nav" aria-label="Modules" data-module-nav>
+        <p class="eyebrow">Course outline</p>
+        <ol>
+          {{ range site.Data.modules.items }}
+            <li><a href="#module-{{ .id }}"><span>{{ printf "%02d" .id }}</span>{{ .title }}</a></li>
+          {{ end }}
+        </ol>
+      </nav>
+      <div class="module-list">
+        <p class="no-results" data-no-results hidden>No episodes match that search.</p>
+        {{ $episodes := . }}
+        {{ range site.Data.modules.items }}
+          {{ $members := where $episodes "Params.module" .id }}
+          {{ if $members }}
+            <section class="module" id="module-{{ .id }}" data-module>
+              <h3>{{ .title }}</h3>
+              <ol class="episode-list">
+                {{ range $members }}
+                  <li data-episode data-search="{{ printf "%02d %s %s" .Weight .Title .File.ContentBaseName }}">
+                    <a class="episode-row" href="{{ .RelPermalink }}">
+                      <span class="episode-number">{{ printf "%02d" .Weight }}</span>
+                      <span class="episode-title">{{ .Title }}</span>
+                      {{ if .Params.duration }}<span class="episode-duration" aria-label="{{ .Params.duration_label }}">{{ .Params.duration }}</span>{{ end }}
+                    </a>
+                  </li>
+                {{ end }}
+              </ol>
+            </section>
+          {{ end }}
+        {{ end }}
+      </div>
+    </div>
+  </div>
+</section>
